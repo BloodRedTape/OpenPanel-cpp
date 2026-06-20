@@ -17,12 +17,13 @@ OpenPanel::Analytics::Analytics(std::unique_ptr<HttpClient> &&client, const std:
 	)
 {}
 
-void OpenPanel::Analytics::Track(const std::string& event_name, const std::vector<Property>& properties) {
+void OpenPanel::Analytics::Track(const std::string& event_name, const std::vector<Property>& properties, const std::string& profile_id, const std::vector<std::string>& groups) {
 	Event event;
 	event.Type = EventType::Track;
 	event.Name = event_name;
 	event.TimeStamp = GetCurrentTimestamp();
-	event.ProfileId = m_ProfileId;
+	event.ProfileId = profile_id;
+	event.Groups = groups;
 
 	// Global properties first, then per-call ones so explicit values override.
 	event.Properties = m_GlobalProperties;
@@ -31,51 +32,93 @@ void OpenPanel::Analytics::Track(const std::string& event_name, const std::vecto
 	RecordEvent(std::move(event));
 }
 
-void OpenPanel::Analytics::Identify(const std::string& profile_id, const std::vector<Property>& traits) {
-	std::string id = profile_id.size() ? profile_id : m_ProfileId;
-
-	if(id.empty()){
-		Log(Verbosity::Error, "Identify: profileId is required (none provided and none set via SetProfileId)");
+void OpenPanel::Analytics::Identify(const std::string& profile_id, const Identity& identity) {
+	if(profile_id.empty()){
+		Log(Verbosity::Error, "Identify: profileId is required");
 		return;
 	}
 
-	if(profile_id.size())
-		m_ProfileId = profile_id;
-
 	Event event;
 	event.Type = EventType::Identify;
-	event.ProfileId = id;
-	event.Properties = traits;
+	event.ProfileId = profile_id;
+	event.FirstName = identity.FirstName;
+	event.LastName = identity.LastName;
+	event.Email = identity.Email;
+	event.Avatar = identity.Avatar;
+	event.Properties = identity.Properties;
 
 	RecordEvent(std::move(event));
 }
 
-void OpenPanel::Analytics::Increment(const std::string& property, double value) {
-	if(m_ProfileId.empty()){
-		Log(Verbosity::Error, "Increment: profileId is required, call SetProfileId or Identify first");
+void OpenPanel::Analytics::Identify(const std::string& profile_id, const std::string& first_name, const std::string& last_name) {
+	Identity identity;
+	if(first_name.size()) identity.FirstName = first_name;
+	if(last_name.size())  identity.LastName = last_name;
+	Identify(profile_id, identity);
+}
+
+void OpenPanel::Analytics::Identify(const std::string& profile_id, const std::vector<Property>& traits) {
+	Identity identity;
+	identity.Properties = traits;
+	Identify(profile_id, identity);
+}
+
+void OpenPanel::Analytics::Increment(const std::string& profile_id, const std::string& property, double value) {
+	if(profile_id.empty()){
+		Log(Verbosity::Error, "Increment: profileId is required");
 		return;
 	}
 
 	Event event;
 	event.Type = EventType::Increment;
-	event.ProfileId = m_ProfileId;
+	event.ProfileId = profile_id;
 	event.IncProperty = property;
 	event.IncValue = value;
 
 	RecordEvent(std::move(event));
 }
 
-void OpenPanel::Analytics::Decrement(const std::string& property, double value) {
-	if(m_ProfileId.empty()){
-		Log(Verbosity::Error, "Decrement: profileId is required, call SetProfileId or Identify first");
+void OpenPanel::Analytics::Decrement(const std::string& profile_id, const std::string& property, double value) {
+	if(profile_id.empty()){
+		Log(Verbosity::Error, "Decrement: profileId is required");
 		return;
 	}
 
 	Event event;
 	event.Type = EventType::Decrement;
-	event.ProfileId = m_ProfileId;
+	event.ProfileId = profile_id;
 	event.IncProperty = property;
 	event.IncValue = value;
+
+	RecordEvent(std::move(event));
+}
+
+void OpenPanel::Analytics::UpsertGroup(const std::string& group_type, const std::string& group_id, const std::string& name, const std::vector<Property>& traits) {
+	if(group_id.empty()){
+		Log(Verbosity::Error, "UpsertGroup: groupId is required");
+		return;
+	}
+
+	Event event;
+	event.Type = EventType::Group;
+	event.GroupType = group_type;
+	event.GroupId = group_id;
+	event.GroupName = name;
+	event.Properties = traits;
+
+	RecordEvent(std::move(event));
+}
+
+void OpenPanel::Analytics::AssignGroup(const std::string& profile_id, const std::vector<std::string>& group_ids) {
+	if(profile_id.empty()){
+		Log(Verbosity::Error, "AssignGroup: profileId is required");
+		return;
+	}
+
+	Event event;
+	event.Type = EventType::AssignGroup;
+	event.ProfileId = profile_id;
+	event.GroupIds = group_ids;
 
 	RecordEvent(std::move(event));
 }
@@ -95,14 +138,6 @@ void OpenPanel::Analytics::Flush() {
 		m_Provider->Flush();
 	else
 		Log(Verbosity::Warning, "Flush: There is nothing to flush without provider");
-}
-
-void OpenPanel::Analytics::SetProfileId(std::string profile_id) {
-	m_ProfileId = std::move(profile_id);
-}
-
-const std::string& OpenPanel::Analytics::GetProfileId()const {
-	return m_ProfileId;
 }
 
 void OpenPanel::Analytics::SetGlobalProperty(const std::string& key, std::variant<std::string, float, double, bool> value) {

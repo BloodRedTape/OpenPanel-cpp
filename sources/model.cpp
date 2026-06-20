@@ -167,14 +167,47 @@ namespace {
 			.AddField("value", event.IncValue)
 			.EndObject();
 	}
+
+	void WriteGroupPayload(JsonBuilder& builder, const OpenPanel::Event& event) {
+		// OpenPanel requires id, type and name to all be non-empty.
+		builder.StartObject()
+			.AddField("type", event.GroupType)
+			.AddSeparator()
+			.AddField("id", event.GroupId)
+			.AddSeparator()
+			.AddField("name", event.GroupName);
+
+		builder.AddSeparator().AddKey("properties").StartObject();
+		for (std::size_t i = 0; i < event.Properties.size(); ++i) {
+			WritePropertyValue(builder, event.Properties[i]);
+			if (i + 1 < event.Properties.size()) builder.AddSeparator();
+		}
+		builder.EndObject();
+
+		builder.EndObject();
+	}
+
+	void WriteAssignGroupPayload(JsonBuilder& builder, const OpenPanel::Event& event) {
+		builder.StartObject()
+			.AddField("profileId", event.ProfileId)
+			.AddSeparator()
+			.AddKey("groupIds").StartArray();
+		for (std::size_t i = 0; i < event.GroupIds.size(); ++i) {
+			builder.AddString(event.GroupIds[i]);
+			if (i + 1 < event.GroupIds.size()) builder.AddSeparator();
+		}
+		builder.EndArray().EndObject();
+	}
 }
 
 const char* OpenPanel::ToString(EventType type) {
 	switch (type) {
-	case EventType::Track:     return "track";
-	case EventType::Identify:  return "identify";
-	case EventType::Increment: return "increment";
-	case EventType::Decrement: return "decrement";
+	case EventType::Track:       return "track";
+	case EventType::Identify:    return "identify";
+	case EventType::Increment:   return "increment";
+	case EventType::Decrement:   return "decrement";
+	case EventType::Group:       return "group";
+	case EventType::AssignGroup: return "assign_group";
 	}
 
 	assert(false);
@@ -190,10 +223,12 @@ std::string OpenPanel::Event::ToJson() const {
 		.AddKey("payload");
 
 	switch (Type) {
-	case EventType::Track:     WriteTrackPayload(builder, *this); break;
-	case EventType::Identify:  WriteIdentifyPayload(builder, *this); break;
+	case EventType::Track:       WriteTrackPayload(builder, *this); break;
+	case EventType::Identify:    WriteIdentifyPayload(builder, *this); break;
 	case EventType::Increment:
-	case EventType::Decrement: WriteIncrementPayload(builder, *this); break;
+	case EventType::Decrement:   WriteIncrementPayload(builder, *this); break;
+	case EventType::Group:       WriteGroupPayload(builder, *this); break;
+	case EventType::AssignGroup: WriteAssignGroupPayload(builder, *this); break;
 	}
 
 	builder.EndObject();
