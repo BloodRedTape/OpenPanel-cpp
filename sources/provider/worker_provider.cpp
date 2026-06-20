@@ -93,7 +93,7 @@ void OpenPanel::WorkerProvider::CopyAndFlushBatch()
                 } else if (response.Error != HttpError::None) {
                     m_LogFunction(Verbosity::Error, "Event '" + name + "' failed: " + ToString(response.Error) + ".");
                 } else {
-                    m_LogFunction(Verbosity::Error, "Event '" + name + "' rejected with HTTP " + std::to_string(response.StatusCode) + ".");
+                    m_LogFunction(Verbosity::Error, "Event '" + name + "' rejected with HTTP " + std::to_string(response.StatusCode) + ", body[" + std::to_string(response.Body.size()) + "]: " + response.Body);
                 }
                 m_PendingSends.fetch_sub(1);
             });

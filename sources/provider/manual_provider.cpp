@@ -28,7 +28,7 @@ void OpenPanel::ManualProvider::Flush(){
 			else if(response.Error != HttpError::None)
 				Log(Verbosity::Error, "Event '" + name + "' failed: " + ToString(response.Error));
 			else
-				Log(Verbosity::Error, "Event '" + name + "' rejected with HTTP " + std::to_string(response.StatusCode) + (response.Body.size() ? (": " + response.Body) : ""));
+				Log(Verbosity::Error, "Event '" + name + "' rejected with HTTP " + std::to_string(response.StatusCode) + ", body[" + std::to_string(response.Body.size()) + "]: " + response.Body);
 		};
 
 		m_HttpClient->PostEvent(m_Url, m_ClientId, m_ClientSecret, event, OnComplete);
