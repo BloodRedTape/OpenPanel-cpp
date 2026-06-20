@@ -1,0 +1,11 @@
+#include "openpanel/provider/auto_provider.hpp"
+
+OpenPanel::AutoProvider::AutoProvider(std::unique_ptr<HttpClient> &&client, const std::string &client_id, const std::string &client_secret, const std::string &url):
+	OpenPanel::ManualProvider(std::move(client), client_id, client_secret, url)
+{}
+
+void OpenPanel::AutoProvider::RecordEvent(Event&& event) {
+	ManualProvider::RecordEvent(std::move(event));
+
+	ManualProvider::Flush();
+}
