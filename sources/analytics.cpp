@@ -81,6 +81,9 @@ void OpenPanel::Analytics::Decrement(const std::string& property, double value) 
 }
 
 void OpenPanel::Analytics::RecordEvent(Event&& event) {
+	if(event.UserAgent.empty())
+		event.UserAgent = m_UserAgent;
+
 	if(m_Provider)
 		m_Provider->RecordEvent(std::move(event));
 	else
@@ -115,6 +118,10 @@ void OpenPanel::Analytics::SetGlobalProperty(const std::string& key, std::varian
 
 void OpenPanel::Analytics::ClearGlobalProperties() {
 	m_GlobalProperties.clear();
+}
+
+void OpenPanel::Analytics::SetUserAgent(std::string user_agent) {
+	m_UserAgent = std::move(user_agent);
 }
 
 void OpenPanel::Analytics::SetLog(Provider::LogFunctionType&& log) {

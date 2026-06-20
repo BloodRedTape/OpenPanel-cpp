@@ -12,6 +12,7 @@ namespace OpenPanel{
 		// optional profile identity and a set of global properties attached to
 		// every track event.
 		std::string m_ProfileId;
+		std::string m_UserAgent;
 		std::vector<Property> m_GlobalProperties;
 
 		Provider::LogFunctionType m_LogFunction = Provider::DefaultLogFunction;
@@ -43,6 +44,10 @@ namespace OpenPanel{
 		void SetGlobalProperty(const std::string &key, std::variant<std::string, float, double, bool> value);
 
 		void ClearGlobalProperties();
+
+		// Attached to every event as the User-Agent header; OpenPanel derives
+		// device/os/browser from it server-side.
+		void SetUserAgent(std::string user_agent);
 
 		void SetLog(Provider::LogFunctionType &&log);
 

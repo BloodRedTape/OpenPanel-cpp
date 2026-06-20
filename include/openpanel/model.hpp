@@ -44,6 +44,9 @@ namespace OpenPanel{
 		std::string IncProperty;
 		double IncValue = 1.0;
 
+		// Sent as the User-Agent header; OpenPanel derives device/os/browser from it.
+		std::string UserAgent;
+
 		std::string ToJson()const;
 	};
 

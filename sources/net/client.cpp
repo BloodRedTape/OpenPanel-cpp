@@ -30,6 +30,9 @@ void OpenPanel::HttpClient::PostEvent(const std::string& url, const std::string&
 		{"Content-Type", "application/json"}
 	};
 
+	if (event.UserAgent.size())
+		headers["User-Agent"] = event.UserAgent;
+
 	std::string origin;
 	std::string base_path;
 	SplitUrl(url, origin, base_path);
